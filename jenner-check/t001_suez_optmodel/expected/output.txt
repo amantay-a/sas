@@ -1,0 +1,177 @@
+                                                    Suez Case study                03:22 Friday, December 18, 2026     1
+
+
+                                                 The OPTMODEL Procedure
+
+
+                                                    Problem Summary
+
+                                         Objective Sense          Minimization
+                                         Objective Function            NetCost
+                                         Objective Type                 Linear
+
+                                         Number of Variables               316
+                                         Bounded Above                       0
+                                         Bounded Below                      48
+                                         Bounded Below and Above           268
+                                         Free                                0
+                                         Fixed                               0
+                                         Binary                            244
+                                         Integer                            72
+
+                                         Number of Constraints             969
+                                         Linear LE (<=)                    532
+                                         Linear EQ (=)                       1
+                                         Linear GE (>=)                    436
+                                         Linear Range                        0
+
+                                         Constraint Coefficients         12988
+
+
+                                                    Solution Summary
+
+                                         Solver                           MILP
+                                         Algorithm              Branch and Cut
+                                         Objective Function            NetCost
+                                         Solution Status               Optimal
+                                         Objective Value          1910.2461538
+
+                                         Relative Gap                        0
+                                         Absolute Gap                        0
+                                         Primal Infeasibility     4.547474E-12
+                                         Bound Infeasibility                 0
+                                         Integer Infeasibility    4.547474E-12
+
+                                         Best Bound               1910.2461538
+                                         Nodes                           22811
+                                         Solutions Found                     8
+                                         Iterations                     120308
+                                         Solution Time                   28.59
+
+
+                                                       Costs, $:
+
+                                                        $1910.25
+
+
+                                                  pumps_flow_schedule:
+
+                                                    pumps_flow_schedule
+                      Cornwall_P1  Cornwall_P2  Cornwall_P3  Kingsland_P1  Kingsland_P2  Kingsland_P3
+
+                  1           600          600          800           800           800           400
+                  2             0            0          800           800           800             0
+                  3           600          600          800           800           800           400
+                  4           600          600          800           800           800           400
+                  5             0            0            0             0             0             0
+                  6             0            0            0             0             0           400
+                  7             0            0            0             0             0           400
+                  8             0            0            0             0             0             0
+                  9             0            0            0           800             0             0
+                  10            0            0            0           800             0             0
+                  11            0          600            0           800             0           400
+                  12            0          600            0             0             0           400
+                  13          600          600            0             0             0             0
+                  14          600          600            0             0           800           400
+                  15            0            0            0             0           800           400
+                  16            0            0            0             0           800             0
+                  17          600            0            0           800             0             0
+                  18          600          600            0           800             0             0
+                  19            0          600          800             0           800             0
+                  20          600          600          800           800           800             0
+                  21          600            0          800           800           800             0
+                  22          600          600          800           800           800           400
+                  23            0          600          800           800           800           400
+                  24          600          600          800             0             0           400
+
+
+                                                   sources_schedule:
+
+                                                 [1]  sources_schedule
+
+                                                   1              2484
+                                                   2              1012
+                                                   3              1012
+                                                   4              1012
+                                                   5              1012
+                                                   6              3500
+                                                   7              3500
+                                                   8              3500
+                                                   9              3500
+                                                  10              2740
+                                                  11              2740
+                                                  12              2740
+                                                  13              2740
+                                                  14              1884
+                                                  15              1884
+                                                  16              1884
+                                                  17              1884
+                                                  18              2884
+                                                  19              2884
+                                                  20              2884
+                                                  21              2884
+                                                  22              2484
+                                                  23              2484
+                                                  24              2484
+
+
+                                                    valves_schedule:
+
+                                                      valves_schedule
+                                               EricssonValve  GreenwoodValve
+
+                                           1               0            1484
+                                           2               0            1484
+                                           3             836            1484
+                                           4             836            1484
+                                           5             836            1484
+                                           6             836            1484
+                                           7             836            1484
+                                           8             836            1484
+                                           9               0            1484
+                                           10              0            1484
+                                           11              0            1484
+                                           12              0            1484
+                                           13              0            1484
+                                           14              0            1484
+                                           15              0            1484
+                                           16              0            1484
+                                           17              0            1484
+                                           18              0            1484
+                                           19              0            1484
+                                           20            302            1484
+                                           21            302            1484
+                                           22            302            1484
+                                           23            302            1484
+                                           24              0            1484
+
+
+                                                        tanks_level
+                                         ClearWells  Ellerslie  Newmarket  Penrose
+
+                                     0        29000      11000      17000    11000
+                                     1        28000      12612      17835    10105
+                                     2        26728      12954      17739     9551
+                                     3        24256      13493      17912     8552
+                                     4        21784      13865      17748     7515
+                                     5        21312      12071      15394     8334
+                                     6        23328      10177      13821     8388
+                                     7        25344       8216      12378     8308
+                                     8        27360       6422      12005     8671
+                                     9        29376       5630      12022     8686
+                                     10       30632       5192      12147     8995
+                                     11       31288       5323      12753     9051
+                                     12       31944       5369      12620     9872
+                                     13       32000       5927      12074    11036
+                                     14       31200       6450      12705    10912
+                                     15       31600       5750      13228    10748
+                                     16       32000       5085      13005    10926
+                                     17       31800       5179      12881    11171
+                                     18       32000       5873      12618    11585
+                                     19       32000       6744      12405    12017
+                                     20       31400       7883      13444    11712
+                                     21       31400       8375      14545    11416
+                                     22       30400       9450      16088    10748
+                                     23       30000       9767      17546    10074
+                                     24       29000      10988      16988    10995
+
