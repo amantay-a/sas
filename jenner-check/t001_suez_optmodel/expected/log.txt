@@ -1,0 +1,321 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          proc optmodel;
+5          	Title "Suez Case study";
+6          	/* declare sets and parameters */
+7          	set <str> NETWORK_CONSUMERS = /Ellerslie Penrose Newmarket/;
+8          	set <str> NETWORK_VALVES 	= /GreenwoodValve EricssonValve/;
+9          	set <str> NETWORK_PUMPS		= /Cornwall_P1 Cornwall_P2 Cornwall_P3 Kingsland_P1 Kingsland_P2 Kingsland_P3/;
+10         	set <str> CORNWALL_PUMPS 	= /Cornwall_P1 Cornwall_P2 Cornwall_P3/;
+11         	set <str> KINGSLAND_PUMPS 	= /Kingsland_P1 Kingsland_P2 Kingsland_P3/;
+12         	set <str> NETWORK_TANKS 	= /ClearWells Ellerslie Penrose Newmarket/;
+13
+14         	set <num> WORK_HOURS 				= 1..24; /*hours from 08:00->1 to 07:00->24*/
+15         	num SOURCE_MIN_RATE 				= 800;
+16         	num SOURCE_MAX_RATE 				= 3500;
+17         	num TANKS_INIT{NETWORK_TANKS}		= [29000 11000 11000 17000];
+18         	num TANKS_MIN {NETWORK_TANKS} 		= [15000 5000 5000 12000];
+19         	num TANKS_MAX {NETWORK_TANKS} 		= [32000 14000 14000 18000];
+20         	num PUMPS_EFFICIENCY {NETWORK_PUMPS}= [0.65 0.65 0.65 0.65 0.65 0.65];
+21         	num PUMPS_FLOW {NETWORK_PUMPS}		= [600 600 800 800 800 400];
+22         	num PUMPS_LEVEL_TO{NETWORK_PUMPS} 	= [250 250 250 200 200 200];
+23         	num PUMPS_LEVEL_FROM{NETWORK_PUMPS}	= [160 160 160 100 100 100];
+24         	num Valve_MIN_FLOW{NETWORK_VALVES} 	= [500 200];
+25         	num Valve_MAX_FLOW{NETWORK_VALVES} 	= [1500 1000];
+26         	num NETWORK_DEMAND{WORK_HOURS, NETWORK_CONSUMERS}  =
+27         						[388 379 1165
+28         						 458 438 1696
+29         						 625 483 2663
+30         						 792 521 3000
+31         						 958 665 3190
+32         						1058 1030 2809
+33         						1125 1164 2679
+34         						 958 1121 1209
+35         						 792 669 783
+36         						 438 375 675
+37         						 469 228 594
+38         						 554 263 533
+39         						 642 320 546
+40         						 677 408 569
+41         						 700 448 677
+42         						 665 506 1023
+43         						 506 439 924
+44         						 506 270 1063
+45         						 529 252 1013
+46         						 559 189 863
+47         						 606 180 801
+48         						 623 152 759
+49         						 781 158 844
+50         						 779 163 958
+51         						];
+52         	 num NETWORK_TARIFFS{WORK_HOURS, NETWORK_PUMPS}  =
+53          						[0.10 0.10 0.10 0.06 0.06 0.06
+54         						 0.17 0.17 0.17	0.06 0.06 0.06
+55         						 0.17 0.17 0.17	0.12 0.12 0.12
+56         						 0.17 0.17 0.17	0.12 0.12 0.12
+57         						 0.24 0.24 0.24	0.18 0.18 0.18
+58         						 0.24 0.24 0.24	0.18 0.18 0.18
+59         						 0.24 0.24 0.24	0.18 0.18 0.18
+60         						 0.24 0.24 0.24	0.18 0.18 0.18
+61         						 0.24 0.24 0.24	0.12 0.12 0.12
+62         						 0.24 0.24 0.24	0.12 0.12 0.12
+63         						 0.17 0.17 0.17	0.12 0.12 0.12
+64         						 0.17 0.17 0.17	0.12 0.12 0.12
+65         						 0.17 0.17 0.17	0.12 0.12 0.12
+66         						 0.17 0.17 0.17	0.06 0.06 0.06
+67         						 0.17 0.17 0.17	0.06 0.06 0.06
+68         						 0.17 0.17 0.17	0.06 0.06 0.06
+69         						 0.10 0.10 0.10	0.06 0.06 0.06
+70         						 0.10 0.10 0.10	0.06 0.06 0.06
+71         						 0.10 0.10 0.10	0.06 0.06 0.06
+72         						 0.10 0.10 0.10	0.06 0.06 0.06
+73         						 0.10 0.10 0.10	0.06 0.06 0.06
+74         						 0.10 0.10 0.10	0.06 0.06 0.06
+75         						 0.10 0.10 0.10	0.06 0.06 0.06
+76         						 0.10 0.10 0.10	0.06 0.06 0.06
+77         						];
+78         	num final_gap_bottom{NETWORK_TANKS} = [0 12 5 12]; /* bottom gap between tanks' final and initial volume */
+79         	num final_gap_top{NETWORK_TANKS} 	= [0 0 0 0]; /* top gap between tanks' final and initial volume */
+80         	num n_year = 0; /*number of year, n_year=0 for initial, n_year>0 for a number of years of a demand(pupulation) growth...*/
+81         	num M = 10000; /* just big number for comparisons*/
+82
+83         /* declare variables */
+84
+85         	var pumps_schedule	{WORK_HOURS, NETWORK_PUMPS} binary;
+86         	var sources_schedule{WORK_HOURS} >= SOURCE_MIN_RATE <=SOURCE_MAX_RATE integer;
+87         	var valves_schedule	{WORK_HOURS, NETWORK_VALVES}  >= 0 integer;
+88         	var valves_open {WORK_HOURS, NETWORK_VALVES} binary;
+89         	var bs {0..3} binary;
+90         	var bv {WORK_HOURS, NETWORK_VALVES} binary;
+91
+92         	impvar pumps_flow_schedule{h in WORK_HOURS, np in NETWORK_PUMPS} = pumps_schedule[h, np] * PUMPS_FLOW[np];
+93         	impvar Cornwall_flaw{h in WORK_HOURS} = sum{cp in CORNWALL_PUMPS} pumps_flow_schedule[h, cp];
+94         	impvar Kingsland_flaw{h in WORK_HOURS} = sum{kp in KINGSLAND_PUMPS} pumps_flow_schedule[h, kp];
+95
+96         	impvar tanks_level{h in 0..24, nt in NETWORK_TANKS}  =
+97         		if (h=0) then(TANKS_INIT[nt])
+98         		else (tanks_level[h-1, nt]+
+99         			if (nt = "ClearWells") then (sources_schedule[h] - Cornwall_flaw[h] - valves_schedule[h, "GreenwoodValve"])
+100        			else (if nt = "Ellerslie" then (Cornwall_flaw[h] - valves_schedule[h, "EricssonValve"] - (1.1**n_year)*NETWORK_DEMAND[h, "Ellerslie"])
+101        				  else (if (nt = "Penrose") then (valves_schedule[h, "GreenwoodValve"] - Kingsland_flaw[h] - (1.1**n_year)*NETWORK_DEMAND[h, "Penrose"])
+102        						else (if (nt = "Newmarket") then (valves_schedule[h, "EricssonValve"] + Kingsland_flaw[h] - (1.1**n_year)*NETWORK_DEMAND[h, "Newmarket"])
+103        							 )
+104        				  		)
+105        			     )
+106        			);
+107
+108        /* declare constraints */
+109
+110        	/*tanks constraints*/
+111        	/* Not less than INITIAL - final_gap: */
+112        	con tanks_level_delta1{nt in NETWORK_TANKS}:
+113        		tanks_level[24, nt] >= tanks_level[0, nt] - final_gap_bottom[nt];
+114        	/* No more than INITIAL + final_gap: */
+115        	con tanks_level_delta2{nt in NETWORK_TANKS}:
+116        		tanks_level[24, nt] <= tanks_level[0, nt] + final_gap_top[nt];
+117
+118        	/*tanks min volume control every hour*/
+119        	con tank_level_min{h in WORK_HOURS, nt in NETWORK_TANKS}:
+120        		tanks_level[h, nt] >=TANKS_MIN[nt];
+121        	/*tanks max volume control every hour*/
+122        	con tank_level_max{h in WORK_HOURS, nt in NETWORK_TANKS}:
+123        		tanks_level[h, nt] <=TANKS_MAX[nt];
+124
+125        	/*source constraints*/
+126        	/*Extension: source can only change flow rate every 4 hours*/
+127        	con sources_ext1{h in WORK_HOURS, j in 0..3}:
+128        	  	sources_schedule[if (h + j <= 24) then (h+j) else (h+j-24)] - sources_schedule[h-mod(h-1,4) + j]<=M*bs[j];
+129        	con sources_ext2{h in WORK_HOURS, j in 0..3}:
+130        	  	-sources_schedule[if (h + j <= 24) then (h+j) else (h+j-24)] + sources_schedule[h-mod(h-1,4) + j]<=M*bs[j];
+131        	con sources_bool:
+132        	  	sum{j in 0..3}bs[j] = 3;
+133
+134        	/*Pumps Constraints*/
+135        	/*Extension: A pump has to run for at least 2 hours*/
+136        	con pumps_ext{h in WORK_HOURS, np in NETWORK_PUMPS}:
+137        	 	pumps_schedule[h, np] + pumps_schedule[if(h+2<=24) then (h+2) else (h+2-24), np] >= pumps_schedule[if(h+1<=24)then (h+1) else (h+1-24), np];
+138
+139        	/*valve constraints, valve can be closed*/
+140        	con valves_min1{h in WORK_HOURS, nv in NETWORK_VALVES}:
+141        	valves_schedule[h,nv] >= Valve_MIN_FLOW[nv]*valves_open[h,nv];
+142        	con valves_min2{h in WORK_HOURS, nv in NETWORK_VALVES}:
+143        	valves_schedule[h,nv] <= M*valves_open[h,nv];
+144
+145        	con valves_max{h in WORK_HOURS, nv in NETWORK_VALVES}:
+146        	valves_schedule[h,nv] <= Valve_MAX_FLOW[nv];
+147
+148        	/*Extension: If a valve is open, it has to stay open at the same flow rate for at least 4 hours*/
+149        	con valves_ext{h in WORK_HOURS, j in 1..3, nv in NETWORK_VALVES}:
+150        	  valves_open[h, nv] + valves_open[if (h+4<=24) then (h+4) else (h+4-24), nv]>=valves_open[if (h+j<=24) then (h+j) else (h+j-24), nv];
+151
+152        	con valves_ext_eq1{h in WORK_HOURS, nv in NETWORK_VALVES}:
+153        	  valves_schedule[h, nv] <= M*(1 - bv[h, nv]);
+154        	con valves_ext_eq2{h in WORK_HOURS, nv in NETWORK_VALVES}:
+155        		valves_schedule[h, nv] - valves_schedule[if (h+1<=24) then (h+1) else (h+1-24), nv] <=  M*bv[if (h+1<=24) then (h+1) else (h+1-24), nv];
+156        	con valves_ext_eq3{h in WORK_HOURS, nv in NETWORK_VALVES}:
+157        		-valves_schedule[h, nv] + valves_schedule[if (h+1<=24) then (h+1) else (h+1-24), nv] <=  M*bv[h, nv];
+158
+159
+160        /* declare objective */
+161        	min NetCost  = sum {h in WORK_HOURS} sum{np in NETWORK_PUMPS} NETWORK_TARIFFS[h, np]*pumps_schedule[h, np]*PUMPS_FLOW[np]*1000*9.8*(PUMPS_LEVEL_TO[np] - PUMPS_LEVEL_FROM[np])/(PUMPS_EFFICIENCY[np]*3.6*1e6);
+162
+163        /*Print formulation*/
+164        	/*expand / var impvar/*con*/;
+165
+166        	/*MILP*/
+167        	solve with milp / relobjgap = 1e-4;
+168        	print 'Costs, $:' (NetCost) dollar8.2;
+169
+170        	reset options pmatrix=3;
+171        	print 'pumps_flow_schedule:' pumps_flow_schedule;
+172        	print 'sources_schedule:' sources_schedule;
+173        	print 'valves_schedule:'   valves_schedule /*valves_open bv*/;
+174        	/*print _CON_.name _CON_.body _CON_.dual;
+175        	print network_demand tanks_initial;*/
+176        	print tanks_level;
+177
+178        	create data tank_level_out from [WORK_HOURS] = {j in 0..24}
+179        		x=j
+180        		x0 = 0
+181        		y_LC = tanks_level[j, "ClearWells"]
+182        		y_LE = tanks_level[j, "Ellerslie"]
+183        		y_LP = tanks_level[j, "Penrose"]
+184        		y_LN = tanks_level[j, "Newmarket"]
+185
+186        		y_LC_min = TANKS_MIN["ClearWells"]
+187        		y_LE_min = TANKS_MIN["Ellerslie"]
+188        		y_LP_min = TANKS_MIN["Penrose"]
+189        		y_LN_min = TANKS_MIN["Newmarket"]
+190
+191        		y_LC_max = TANKS_MAX["ClearWells"]
+192        		y_LE_max = TANKS_MAX["Ellerslie"]
+193        		y_LP_max = TANKS_MAX["Penrose"]
+194        		y_LN_max = TANKS_MAX["Newmarket"]
+195
+196        		y_LC0 = TANKS_INIT["ClearWells"]
+197        		y_LE0 = TANKS_INIT["Ellerslie"]
+198        		y_LP0 = TANKS_INIT["Penrose"]
+199        		y_LN0 = TANKS_INIT["Newmarket"]
+200        	;
+201        	create data flow_out from [WORK_HOURS] = {j in 1..24}
+202        		x=j
+203        		y_PC = Cornwall_flaw[j]
+204        		y_PK = Kingsland_flaw[j]
+205        		y_VE = valves_schedule[j, "EricssonValve"]
+206        		y_VG = valves_schedule[j, "GreenwoodValve"]
+207        	;
+208
+209        quit;
+NOTE: The problem has 316 variables (0 free, 0 fixed).
+NOTE: The problem has 244 binary and 72 integer variables.
+NOTE: The problem has 969 linear constraints (532 LE, 1 EQ, 436 GE, 0 range).
+NOTE: The problem has 12988 linear constraint coefficients.
+NOTE: The MILP solver is called.
+          Node   Active   Sols    BestInteger      BestBound      Gap    Time
+             0        1      0              .              0        .       0
+             0        1      0              .   1880.4855641        .       0
+             0        1      1   2047.4461538   1896.5889744    7.95%       1
+             0        1      2   1997.1897436   1896.5889744    5.30%       1
+           122        5      3   1950.4512821   1896.5889744    2.84%       1
+          1075       75      4   1945.1743590   1896.5889744    2.56%       3
+          1376       41      5   1926.0769231   1896.5889744    1.55%       5
+          1785       50      6   1920.2974359   1896.5889744    1.25%       7
+          8075     5889      6   1920.2974359   1899.5220641    1.09%      14
+         12999    10308      6   1920.2974359   1901.7930256    0.97%      19
+         20209    17147      6   1920.2974359   1901.7930256    0.97%      25
+         20313      580      7   1916.5282051   1901.7930256    0.77%      26
+         22790       33      8   1910.2461538   1903.9841863    0.33%      29
+         22811        0      8   1910.2461538   1910.2461538    0.00%      29
+NOTE: Optimal.
+NOTE: Objective = 1910.2461538.
+NOTE: The data set WORK.TANK_LEVEL_OUT has 25 observations and 19 variables.
+NOTE: The data set WORK.FLOW_OUT has 24 observations and 6 variables.
+NOTE: PROCEDURE OPTMODEL used (Total process time):
+      real time           28.64 seconds
+      cpu time            28.66 seconds
+      
+
+210
+211        proc sgplot data=tank_level_out;
+212
+213        Title "Tanks volume change";
+214
+215        series x=x y=y_LC / lineattrs=(color=red thickness=3) legendlabel="ClearWell" name= "LC" ;
+216        series x=x y=y_LE / lineattrs=(color=green thickness=3) legendlabel="Ellerslie" name= "LE" ;
+217        series x=x y=y_LP / lineattrs=(color=blue thickness=3) legendlabel="Penrose" name= "LP" ;
+218        series x=x y=y_LN / lineattrs=(color=black thickness=3) legendlabel="Newmarlet" name= "LN" ;
+219
+220        scatter x=x y=y_LC0 / markerattrs=(color=red  ) legendlabel = "Initial" name="Initial LC";
+221        scatter x=x y=y_LE0 / markerattrs=(color=green size=3) legendlabel = "Initial" name="Initial LE";
+222        scatter x=x y=y_LP0 / markerattrs=(color=blue ) legendlabel = "Initial" name="Initial LP";
+223        scatter x=x y=y_LN0 / markerattrs=(color=black) legendlabel = "Initial" name="Initial LN";
+224
+225        scatter x=x y=y_LC_MIN / markerattrs=(color=red symbol = LessThan size=4) legendlabel="Min" name= "Min LC" ;
+226        scatter x=x y=y_LE_MIN / markerattrs=(color=green symbol = LessThan size=4) legendlabel="Min" name= "Min LE" ;
+227        scatter x=x y=y_LP_MIN / markerattrs=(color=blue symbol = LessThan size=4) legendlabel="Min" name= "Min LP" ;
+228        scatter x=x y=y_LN_MIN / markerattrs=(color=black symbol = LessThan size=4) legendlabel="Min" name= "Min LN" ;
+229
+230        scatter x=x y=y_LC_MAX / markerattrs=(color=red symbol = GreaterThan size=4) legendlabel="Max" name= "Max LC" ;
+231        scatter x=x y=y_LE_MAX / markerattrs=(color=green symbol = GreaterThan size=4) legendlabel="Max" name= "Max LE" ;
+232        scatter x=x y=y_LP_MAX / markerattrs=(color=blue symbol = GreaterThan size=4) legendlabel="Max" name= "Max LP" ;
+233        scatter x=x y=y_LN_MAX / markerattrs=(color=black symbol = GreaterThan size=4) legendlabel="Max" name= "Max LN" ;
+234
+235        yaxis label='level';
+236        xaxis label='hour from 08:00';
+237
+238        run;
+NOTE: Listing image output written to ./ods_output/sgplot.svg.
+NOTE: PROCEDURE SGPLOT used (Total process time):
+      real time           0.24 seconds
+      cpu time            0.22 seconds
+      
+
+239
+240
+241        proc sgplot data=flow_out noborder;
+242        	title "PS Flow";
+243        	 styleattrs datacolors=(lightbrown gray);
+244        	vbar x / response=y_PC legendlabel = "Cornwall PS" name="PC"
+245        		barwidth=0.4
+246        		baselineattrs=(thickness=0)
+247        		discreteoffset= -0.2;
+248        	vbar x / response=y_PK legendlabel = "Kingsland PS" name="PK"
+249        		barwidth=0.4
+250        		baselineattrs=(thickness=0)
+251        		discreteoffset= 0.2;
+252
+253        	xaxis  label='hour from 08:00';
+254        	yaxis  grid  label='PS flow rate';
+255        run;
+NOTE: Listing image output written to ./ods_output/sgplot1.svg.
+NOTE: PROCEDURE SGPLOT used (Total process time):
+      real time           0.14 seconds
+      cpu time            0.14 seconds
+      
+
+256
+257        proc sgplot data=flow_out noborder;
+258        	title "Valve flow";
+259        	 styleattrs datacolors=(darkgray lightgreen);
+260        	vbar x / response=y_VE legendlabel = "EricssonValve" name="VE"
+261        		barwidth=0.4
+262        		baselineattrs=(thickness=0)
+263        		discreteoffset= -0.2;
+264        	vbar x / response=y_VG  legendlabel = "GreenwoodValve" name="VG"
+265        		barwidth=0.4
+266        		baselineattrs=(thickness=0)
+267        		discreteoffset= 0.2;
+268        	xaxis  label='hour from 08:00';
+269        	yaxis  grid  label='PS flow rate';
+270        run;
+NOTE: Listing image output written to ./ods_output/sgplot2.svg.
+NOTE: PROCEDURE SGPLOT used (Total process time):
+      real time           0.14 seconds
+      cpu time            0.14 seconds
+      
+
+271
+272        /*Reset title*/
+273        title;

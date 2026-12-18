@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_suez_optmodel",
+  "source_file": "suez/suez.sas",
+  "source_blob_sha": "1650b12c27741d73e4590b2430fc28af2cd07611",
+  "source_commit": "fb795ad9b8f4f021f0aa4053985b92ca2c0b3b4c",
+  "notes": "Suez water-network MILP (PROC OPTMODEL + three SGPLOT charts); script is byte-identical to upstream, no data needed; autoexec only caps obs."
+}

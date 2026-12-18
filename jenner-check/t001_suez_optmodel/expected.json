@@ -1,0 +1,9 @@
+{
+  "_captured_at": "2026-12-18T03:25:00Z",
+  "_captured_run_id": "r_acb0f25086ea4ad2ba96a2aa68f851cf",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": ["NOTE: The MILP solver is called.", "NOTE: Optimal.", "NOTE: Objective = 1910.2461538.", "NOTE: The data set WORK.TANK_LEVEL_OUT has 25 observations and 19 variables."],
+  "log_does_not_contain": ["ERROR:", "[JENNER-ERROR"],
+  "diagnostics": {"parse_warnings": [], "runtime_warnings": []}
+}
